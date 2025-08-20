@@ -11,7 +11,7 @@ parser.add_argument('-q', '--padeapproximant', default = '6')
 parser.add_argument('-t', '--theta', default = '0.01')
 
 #define input signal- A sinusoidal
-def get_sin_input(k=3,N=500):
+def get_sin_input(k=6,N=1000):
     n = np.arange(N)
     u = np.sin(2*np.pi*k/N*n)
     return u
@@ -24,7 +24,7 @@ def get_sin_input(k=3,N=500):
 #   A =   [aij] where aij = (2i+1) | (-1)^(i-j+1)  i>=1       C = P(theta) where P is shifted legendre polynomial
 #                                                             D = 0
 #
-def  get_ssm_delay_nw(q):
+def  get_ssm_delay_nw(q,theta):
     A = np.zeros((q,q))
     B = np.zeros((q,1))
     for i in range(q):
@@ -32,9 +32,16 @@ def  get_ssm_delay_nw(q):
             A[i,j] = np.pow(-1,(i-j+1)) if i>=j else (-1)
             A[i,j] *=(2*i+1)
         B[i,0] = (2*i+1)*np.pow((-1),i)
-    C = np.ones((1,q))
-    X = np.zeros((q,1))
-    return A,B,C
+    C = np.zeros((1,q))
+    P = np.zeros(q)
+    for i in range(q):
+      sam = np.zeros((q))
+      sam[i]=1
+      P[i] = np.polynomial.legendre.Legendre(sam,domain=[0,1])(2*theta - 1)
+    for i in range(q):
+        C[0][i] = P[i]
+
+    return A/theta,B/theta,C
 
 #ZOH Discretization
 def discretize(A, B, C, step):
@@ -55,8 +62,8 @@ if __name__=="__main__":
     X = np.zeros((q,1))
     u = get_sin_input()
     step = 3/500
-    A,B,C = get_ssm_delay_nw(q)
-    Aa,Bb,Cc = discretize(A/theta, B/theta, C, step)
+    A,B,C = get_ssm_delay_nw(q,theta)
+    Aa,Bb,Cc = discretize(A, B, C, step)
     
     Y = []
     u1 = u.reshape((-1,1,1))
